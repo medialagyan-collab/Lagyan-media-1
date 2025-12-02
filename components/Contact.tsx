@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Send, Sparkles, Wand2 } from 'lucide-react';
+import { Send, Sparkles, Wand2, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 import { generateProjectBrief } from '../services/geminiService';
 import { LoadingState } from '../types';
 
@@ -15,6 +15,7 @@ const Contact: React.FC = () => {
 
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiState, setAiState] = useState<LoadingState>(LoadingState.IDLE);
+  const [formStatus, setFormStatus] = useState<LoadingState>(LoadingState.IDLE);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -33,10 +34,40 @@ const Contact: React.FC = () => {
     setTimeout(() => setAiState(LoadingState.IDLE), 3000);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, you would send this to your backend
-    alert(`Thank you ${formData.name}! We have received your request for ${formData.service}. We will contact you at ${formData.email} or ${formData.phone} shortly.`);
+    setFormStatus(LoadingState.LOADING);
+
+    try {
+      const response = await fetch("https://formspree.io/f/xnnevbnk", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        setFormStatus(LoadingState.SUCCESS);
+        setFormData({
+          name: '',
+          email: '',
+          phone: '',
+          service: 'Digital Marketing',
+          message: '',
+        });
+        // Clear success message after 5 seconds
+        setTimeout(() => setFormStatus(LoadingState.IDLE), 5000);
+      } else {
+        setFormStatus(LoadingState.ERROR);
+        setTimeout(() => setFormStatus(LoadingState.IDLE), 5000);
+      }
+    } catch (error) {
+      console.error("Submission error", error);
+      setFormStatus(LoadingState.ERROR);
+      setTimeout(() => setFormStatus(LoadingState.IDLE), 5000);
+    }
   };
 
   return (
@@ -90,7 +121,8 @@ const Contact: React.FC = () => {
                         value={formData.name}
                         onChange={handleInputChange}
                         required
-                        className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-white/20 focus:border-transparent outline-none transition-all"
+                        disabled={formStatus === LoadingState.LOADING}
+                        className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-white/20 focus:border-transparent outline-none transition-all disabled:opacity-50"
                         placeholder="John Doe"
                     />
                 </div>
@@ -102,7 +134,8 @@ const Contact: React.FC = () => {
                         value={formData.phone}
                         onChange={handleInputChange}
                         required
-                        className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-white/20 focus:border-transparent outline-none transition-all"
+                        disabled={formStatus === LoadingState.LOADING}
+                        className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-white/20 focus:border-transparent outline-none transition-all disabled:opacity-50"
                         placeholder="+91 8930174104"
                     />
                 </div>
@@ -116,7 +149,8 @@ const Contact: React.FC = () => {
                     value={formData.email}
                     onChange={handleInputChange}
                     required
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-white/20 focus:border-transparent outline-none transition-all"
+                    disabled={formStatus === LoadingState.LOADING}
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-white/20 focus:border-transparent outline-none transition-all disabled:opacity-50"
                     placeholder="john@example.com"
                 />
               </div>
@@ -127,7 +161,8 @@ const Contact: React.FC = () => {
                     name="service"
                     value={formData.service}
                     onChange={handleInputChange}
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-white/20 focus:border-transparent outline-none transition-all appearance-none"
+                    disabled={formStatus === LoadingState.LOADING}
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-white/20 focus:border-transparent outline-none transition-all appearance-none disabled:opacity-50"
                 >
                     <option value="Website Development" className="bg-black">Website Development</option>
                     <option value="Social Media Management" className="bg-black">Social Media Management</option>
@@ -149,12 +184,13 @@ const Contact: React.FC = () => {
                         value={aiPrompt}
                         onChange={(e) => setAiPrompt(e.target.value)}
                         placeholder="e.g., I need a shoe store website..."
-                        className="flex-1 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+                        disabled={aiState === LoadingState.LOADING || formStatus === LoadingState.LOADING}
+                        className="flex-1 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none disabled:opacity-50"
                     />
                     <button 
                         type="button"
                         onClick={handleAiGeneration}
-                        disabled={aiState === LoadingState.LOADING}
+                        disabled={aiState === LoadingState.LOADING || formStatus === LoadingState.LOADING}
                         className="bg-white text-black px-4 py-2 rounded-lg text-xs font-bold hover:bg-gray-200 transition-colors disabled:opacity-50 whitespace-nowrap"
                     >
                         {aiState === LoadingState.LOADING ? 'Generating...' : 'Auto-Write'}
@@ -170,18 +206,46 @@ const Contact: React.FC = () => {
                     onChange={handleInputChange}
                     required
                     rows={4}
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-white/20 focus:border-transparent outline-none transition-all resize-none"
+                    disabled={formStatus === LoadingState.LOADING}
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-white/20 focus:border-transparent outline-none transition-all resize-none disabled:opacity-50"
                     placeholder="Tell us about your project..."
                 ></textarea>
               </div>
 
               <button
                 type="submit"
-                className="w-full bg-white text-black font-bold py-4 rounded-xl hover:bg-gray-200 transition-all duration-300 flex items-center justify-center gap-2 group"
+                disabled={formStatus === LoadingState.LOADING}
+                className={`w-full font-bold py-4 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 group ${
+                    formStatus === LoadingState.SUCCESS 
+                    ? 'bg-green-600 text-white cursor-default'
+                    : 'bg-white text-black hover:bg-gray-200'
+                }`}
               >
-                Send Message
-                <Send className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                {formStatus === LoadingState.LOADING ? (
+                    <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Sending...
+                    </>
+                ) : formStatus === LoadingState.SUCCESS ? (
+                    <>
+                        Message Sent! <CheckCircle className="w-5 h-5" />
+                    </>
+                ) : formStatus === LoadingState.ERROR ? (
+                   <>
+                        Try Again <AlertCircle className="w-5 h-5" />
+                   </>
+                ) : (
+                    <>
+                        Send Message <Send className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    </>
+                )}
               </button>
+
+              {formStatus === LoadingState.ERROR && (
+                  <p className="text-red-400 text-sm text-center mt-2">
+                      Something went wrong. Please email us directly at lagyanmedia@outlook.com
+                  </p>
+              )}
             </form>
           </motion.div>
         </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Services from './components/Services';
+import Awards from './components/Awards';
 import Testimonials from './components/Testimonials';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
@@ -13,6 +14,7 @@ function App() {
       <main>
         <Hero />
         <Services />
+        <Awards />
         <div id="about" className="py-24 px-4 text-center border-t border-white/5 bg-neutral-900/50">
            <div className="max-w-4xl mx-auto">
              <h2 className="text-3xl font-bold mb-6">Who We Are</h2>
